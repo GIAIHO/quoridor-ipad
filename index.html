@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>쿼리도 (Quoridor) — 아이패드 보드게임</title>
+  <meta name="description" content="아이패드에서 스크롤 없이 한 화면으로 즐기는 클래식 우드 쿼리도(Quoridor) 전략 보드게임. 2인 마주보기 대전 및 3단계 AI 지원." />
+  <meta name="theme-color" content="#2f1f16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="쿼리도" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell" data-mode="pvp" data-tabletop="false">
+    <!-- Top / Left Panel: Player 2 (Blue/Teal) & Game Title -->
+    <aside class="panel panel-p2" aria-label="플레이어 2 정보 및 설정">
+      <header class="brand-bar">
+        <div class="brand-title-wrap">
+          <h1 class="brand-title">QUORIDOR</h1>
+          <span class="brand-sub">쿼리도</span>
+        </div>
+        <div class="header-actions">
+          <button id="btn-rules" class="icon-btn" type="button" title="게임 규칙" aria-label="게임 규칙">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </button>
+          <button id="btn-sound" class="icon-btn" type="button" title="효과음 켜기/끄기" aria-label="효과음 켜기/끄기" aria-pressed="true">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          </button>
+          <button id="btn-tabletop" class="icon-btn" type="button" title="세로 마주보기 회전" aria-label="세로 마주보기 회전" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+          <button id="btn-settings" class="icon-btn" type="button" title="새 게임 / 모드 설정" aria-label="새 게임 및 모드 설정">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section id="card-p2" class="player-card player-card-p2" aria-live="polite">
+        <div class="player-header">
+          <div class="player-identity">
+            <span class="pawn-badge pawn-badge-p2" aria-hidden="true"></span>
+            <div class="player-meta">
+              <span id="p2-name" class="player-name">플레이어 2</span>
+              <span class="player-goal">목표: 아래쪽 끝 ↓</span>
+            </div>
+          </div>
+          <div class="wall-counter">
+            <span class="wall-count-num" id="p2-walls-num">10</span>
+            <span class="wall-count-label">벽</span>
+          </div>
+        </div>
+        <div id="p2-wall-rack" class="wall-rack" aria-label="플레이어 2 남은 벽"></div>
+      </section>
+
+      <!-- Desktop/Landscape Mode Selector & Quick Status -->
+      <div class="landscape-extra">
+        <div class="mode-pills" role="group" aria-label="대전 모드 선택">
+          <button id="mode-pvp" class="mode-pill active" type="button" data-mode="pvp">2인 대전</button>
+          <button id="mode-ai-easy" class="mode-pill" type="button" data-mode="ai-easy">AI 입문</button>
+          <button id="mode-ai-normal" class="mode-pill" type="button" data-mode="ai-normal">AI 보통</button>
+          <button id="mode-ai-hard" class="mode-pill" type="button" data-mode="ai-hard">AI 고수</button>
+        </div>
+        <div class="status-box">
+          <span class="status-label">진행 상태</span>
+          <p id="status-text" class="status-text">플레이어 1의 차례입니다</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center: Tactile Wooden Quoridor Board -->
+    <main class="board-stage" aria-label="쿼리도 게임판">
+      <div class="board-frame">
+        <div class="goal-strip goal-strip-top" aria-hidden="true">
+          <span>P1 목표선</span>
+        </div>
+        <div id="board-container" class="board-container">
+          <svg id="board-svg" class="board-svg" viewBox="0 0 900 900" role="application" aria-label="9x9 쿼리도 보드"></svg>
+          <!-- Toast feedback inside board area without shifting layout -->
+          <div id="board-toast" class="board-toast" role="status" aria-live="assertive"></div>
+        </div>
+        <div class="goal-strip goal-strip-bottom" aria-hidden="true">
+          <span>P2 목표선</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom / Right Panel: Player 1 (Terracotta) & Action Controls -->
+    <aside class="panel panel-p1" aria-label="플레이어 1 정보 및 조작">
+      <section id="card-p1" class="player-card player-card-p1 active" aria-live="polite">
+        <div class="player-header">
+          <div class="player-identity">
+            <span class="pawn-badge pawn-badge-p1" aria-hidden="true"></span>
+            <div class="player-meta">
+              <span id="p1-name" class="player-name">플레이어 1</span>
+              <span class="player-goal">목표: 위쪽 끝 ↑</span>
+            </div>
+          </div>
+          <div class="wall-counter">
+            <span class="wall-count-num" id="p1-walls-num">10</span>
+            <span class="wall-count-label">벽</span>
+          </div>
+        </div>
+        <div id="p1-wall-rack" class="wall-rack" aria-label="플레이어 1 남은 벽"></div>
+      </section>
+
+      <div class="controls-dock" role="toolbar" aria-label="행동 선택">
+        <div class="action-group">
+          <button id="btn-action-move" class="action-btn active" type="button">
+            <span class="action-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            </span>
+            <span class="action-label">말 이동</span>
+          </button>
+          <button id="btn-action-wall-h" class="action-btn" type="button">
+            <span class="action-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="3" y1="12" x2="21" y2="12"/></svg>
+            </span>
+            <span class="action-label">가로 벽</span>
+          </button>
+          <button id="btn-action-wall-v" class="action-btn" type="button">
+            <span class="action-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"/></svg>
+            </span>
+            <span class="action-label">세로 벽</span>
+          </button>
+        </div>
+
+        <!-- Pending Wall Confirmation Bar (activates when a preview wall is staged on touch/click) -->
+        <div id="wall-confirm-bar" class="wall-confirm-bar" hidden>
+          <button id="btn-wall-rotate" class="confirm-sub-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            회전
+          </button>
+          <button id="btn-wall-confirm" class="confirm-primary-btn" type="button">벽 놓기 확정</button>
+          <button id="btn-wall-cancel" class="confirm-sub-btn" type="button">취소</button>
+        </div>
+
+        <div class="utility-group">
+          <button id="btn-undo" class="util-btn" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+            <span>무르기</span>
+          </button>
+          <button id="btn-restart" class="util-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>새 게임</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Portrait compact status ticker -->
+      <div class="portrait-status-bar">
+        <span id="portrait-status-text">플레이어 1의 차례입니다</span>
+        <span id="portrait-mode-badge" class="portrait-mode-badge">2인 대전</span>
+      </div>
+    </aside>
+  </div>
+
+  <!-- New Game / Mode Modal -->
+  <div id="modal-settings" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-header">
+        <h2 id="settings-title">새 게임 설정</h2>
+        <button class="modal-close" type="button" data-close="modal-settings" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">원하는 대전 모드를 선택하세요.</p>
+        <div class="modal-mode-grid">
+          <button class="modal-mode-btn" type="button" data-select-mode="pvp">
+            <strong>2인 로컬 대전</strong>
+            <span>아이패드를 두고 번갈아 플레이</span>
+          </button>
+          <button class="modal-mode-btn" type="button" data-select-mode="ai-easy">
+            <strong>AI 대전 · 입문</strong>
+            <span>가볍게 규칙을 익히며 연습</span>
+          </button>
+          <button class="modal-mode-btn" type="button" data-select-mode="ai-normal">
+            <strong>AI 대전 · 보통</strong>
+            <span>최단 경로와 벽 방어를 균형 있게</span>
+          </button>
+          <button class="modal-mode-btn" type="button" data-select-mode="ai-hard">
+            <strong>AI 대전 · 고수</strong>
+            <span>전략적인 우회로 유도와 정밀 수읽기</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="modal-rules" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <div class="modal-header">
+        <h2 id="rules-title">쿼리도 게임 규칙</h2>
+        <button class="modal-close" type="button" data-close="modal-rules" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body rules-list">
+        <div class="rule-item">
+          <span class="rule-num">1</span>
+          <div>
+            <strong>승리 조건</strong>
+            <p>자기 말을 상대편 끝줄(반대편 목표선)에 먼저 도달시키면 승리합니다.</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num">2</span>
+          <div>
+            <strong>차례마다 1가지 행동</strong>
+            <p>말을 상하좌우로 1칸 이동하거나, 남은 벽(각 10개) 중 1개를 홈에 배치합니다.</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num">3</span>
+          <div>
+            <strong>상대 말 뛰어넘기</strong>
+            <p>상대 말과 마주 보고 사이에 벽이 없으면 바로 뒤로 점프합니다. 뒤가 벽이나 보드 끝이면 대각선으로 이동할 수 있습니다.</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num">4</span>
+          <div>
+            <strong>완전 봉쇄 금지</strong>
+            <p>벽은 2칸 길이로 겹치거나 교차할 수 없으며, 두 플레이어 중 누구든 목표선까지 가는 경로를 완전히 막는 배치는 금지됩니다.</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num">5</span>
+          <div>
+            <strong>아이패드 터치 팁</strong>
+            <p>이동 가능한 칸은 바로 탭하세요. 벽 모드에서는 홈을 탭하거나 드래그해 위치를 맞춘 뒤 <em>벽 놓기 확정</em>(또는 미리보기 다시 탭)으로 정확하게 놓을 수 있습니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Overlay -->
+  <div id="modal-victory" class="modal-backdrop" hidden>
+    <div class="modal-card victory-card" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <div class="victory-pawn" id="victory-pawn" aria-hidden="true"></div>
+      <h2 id="victory-title" class="victory-title">플레이어 1 승리!</h2>
+      <p id="victory-sub" class="victory-sub">총 24수 만에 목표선에 도달했습니다.</p>
+      <div class="victory-actions">
+        <button id="btn-victory-rematch" class="confirm-primary-btn" type="button">다시 대결하기</button>
+        <button id="btn-victory-review" class="confirm-sub-btn" type="button">보드 확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

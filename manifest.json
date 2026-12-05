@@ -1,0 +1,17 @@
+{
+  "name": "쿼리도 (Quoridor) — iPad 보드게임",
+  "short_name": "쿼리도",
+  "description": "아이패드 무스크롤 최적화 쿼리도 전략 보드게임",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ede5d8",
+  "theme_color": "#2f1f16",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
